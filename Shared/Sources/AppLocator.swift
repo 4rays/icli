@@ -28,13 +28,18 @@ public enum AppLocator {
     for executableURL: URL,
     fileManager: FileManager
   ) -> URL? {
-    var current = executableURL.standardizedFileURL
+    // Walk path components, not URLs: on macOS 27, deleteLastPathComponent() on a URL that
+    // reached "/" yields "/..", "/../..", and so on, so a URL-based loop never ends.
+    var components = executableURL.standardizedFileURL.pathComponents
 
-    while current.path != current.deletingLastPathComponent().path {
+    while components.count > 1 {
+      let current = URL(fileURLWithPath: NSString.path(withComponents: components))
+
       if current.pathExtension == "app", fileManager.fileExists(atPath: current.path) {
         return current
       }
-      current.deleteLastPathComponent()
+
+      components.removeLast()
     }
 
     return nil
