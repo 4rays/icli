@@ -4,13 +4,15 @@ enum PermissionRequestCommand {
   static func run(args: ParsedArgs, format: OutputFormat) async throws {
     let onlyReminders = args.hasFlag("--reminders", "--reminder")
     let onlyCalendars = args.hasFlag("--calendars", "--calendar")
-    let requestBoth = !onlyReminders && !onlyCalendars
+    let onlyContacts = args.hasFlag("--contacts", "--contact")
+    let requestAll = !onlyReminders && !onlyCalendars && !onlyContacts
 
     let payload: AuthStatusPayload = try await AppClient.shared.send(
       .authRequest,
       args: AuthRequestArgs(
-        reminders: requestBoth || onlyReminders,
-        calendars: requestBoth || onlyCalendars
+        reminders: requestAll || onlyReminders,
+        calendars: requestAll || onlyCalendars,
+        contacts: requestAll || onlyContacts
       )
     )
 
@@ -19,7 +21,10 @@ enum PermissionRequestCommand {
     let failures: Set<AuthorizationStatus> = [
       .denied, .restricted, .writeOnly, .notDetermined, .unknown
     ]
-    if failures.contains(payload.reminders) || failures.contains(payload.calendars) {
+
+    let statuses = [payload.reminders, payload.calendars, payload.contacts]
+
+    if statuses.contains(where: failures.contains) {
       exit(1)
     }
   }

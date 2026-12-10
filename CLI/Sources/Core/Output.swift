@@ -133,6 +133,129 @@ enum Output {
     }
   }
 
+  // MARK: - Contacts
+
+  static func printContacts(_ items: [ContactItem], format: OutputFormat) {
+    switch format {
+    case .human:
+      if items.isEmpty {
+        print("No contacts found.")
+        return
+      }
+
+      for item in items {
+        var line = item.displayName
+
+        if !item.organizationName.isEmpty, item.organizationName != item.displayName {
+          line += "  [\(item.organizationName)]"
+        }
+
+        if let email = item.emails.first { line += "  ✉ \(email.value)" }
+        if let phone = item.phones.first { line += "  ☎ \(phone.value)" }
+        print(line)
+      }
+
+    case .plain:
+      for item in items {
+        print(
+          [
+            item.id, item.displayName, item.organizationName,
+            item.emails.first?.value ?? "", item.phones.first?.value ?? ""
+          ]
+          .joined(separator: "\t"))
+      }
+
+    case .json:
+      printJSON(items)
+    }
+  }
+
+  static func printContactDetail(_ item: ContactItem, format: OutputFormat) {
+    switch format {
+    case .human:
+      print(item.displayName)
+
+      let fields: [(String, String)] = [
+        ("Nickname", item.nickname),
+        ("Organization", item.organizationName),
+        ("Department", item.departmentName),
+        ("Job title", item.jobTitle),
+        ("Birthday", item.birthday?.description ?? "")
+      ]
+
+      for (name, value) in fields where !value.isEmpty {
+        print("  \(name): \(value)")
+      }
+
+      let groups: [(String, [ContactLabeledValue])] = [
+        ("Email", item.emails),
+        ("Phone", item.phones),
+        ("URL", item.urls),
+        ("Address", item.postalAddresses)
+      ]
+
+      for (name, values) in groups {
+        for value in values {
+          let label = value.label.map { " (\($0))" } ?? ""
+          print("  \(name)\(label): \(value.value)")
+        }
+      }
+
+      print("  ID: \(item.id)")
+
+    case .plain:
+      print(["id", item.id].joined(separator: "\t"))
+      print(["name", item.displayName].joined(separator: "\t"))
+
+      let scalars: [(String, String)] = [
+        ("given", item.givenName), ("middle", item.middleName), ("family", item.familyName),
+        ("nickname", item.nickname), ("organization", item.organizationName),
+        ("department", item.departmentName), ("job-title", item.jobTitle),
+        ("birthday", item.birthday?.description ?? "")
+      ]
+
+      for (key, value) in scalars where !value.isEmpty {
+        print([key, value].joined(separator: "\t"))
+      }
+
+      let groups: [(String, [ContactLabeledValue])] = [
+        ("email", item.emails), ("phone", item.phones),
+        ("url", item.urls), ("address", item.postalAddresses)
+      ]
+
+      for (key, values) in groups {
+        for value in values {
+          print([key, value.label ?? "", value.value].joined(separator: "\t"))
+        }
+      }
+
+    case .json:
+      printJSON(item)
+    }
+  }
+
+  static func printContactGroups(_ groups: [ContactGroup], format: OutputFormat) {
+    switch format {
+    case .human:
+      if groups.isEmpty {
+        print("No contact groups found.")
+        return
+      }
+
+      for group in groups {
+        print("\(group.name)  \(group.memberCount) contact(s)")
+      }
+
+    case .plain:
+      for group in groups {
+        print([group.id, group.name, String(group.memberCount)].joined(separator: "\t"))
+      }
+
+    case .json:
+      printJSON(groups)
+    }
+  }
+
   // MARK: - Auth
 
   static func printAuthStatus(_ payload: AuthStatusPayload, format: OutputFormat) {
@@ -142,6 +265,8 @@ enum Output {
     case .human:
       print("Reminders: \(payload.reminders)")
       print("Calendars: \(payload.calendars)")
+      print("Contacts: \(payload.contacts)")
+
       if debugApp, let app = payload.app {
         print("App PID: \(app.processID)")
         print("App bundle ID: \(app.bundleIdentifier ?? "<none>")")
@@ -151,13 +276,16 @@ enum Output {
     case .plain:
       print("reminders\t\(payload.reminders)")
       print("calendars\t\(payload.calendars)")
+      print("contacts\t\(payload.contacts)")
+
     case .json:
       if debugApp {
         printJSON(payload)
       } else {
         let output: [String: String] = [
           "reminders": payload.reminders.rawValue,
-          "calendars": payload.calendars.rawValue
+          "calendars": payload.calendars.rawValue,
+          "contacts": payload.contacts.rawValue
         ]
         printJSON(output)
       }

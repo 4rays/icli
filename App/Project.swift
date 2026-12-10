@@ -41,7 +41,8 @@ let project = Project(
         .project(target: "Shared", path: .relativeToRoot("Shared")),
         .project(target: "icli", path: .relativeToRoot("CLI")),
         .sdk(name: "AppKit", type: .framework),
-        .sdk(name: "EventKit", type: .framework)
+        .sdk(name: "EventKit", type: .framework),
+        .sdk(name: "Contacts", type: .framework)
       ],
       settings: .settings(
         base: [

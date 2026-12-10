@@ -6,6 +6,8 @@ public enum ICLIError: Error, LocalizedError, Sendable {
   case reminderNotFound(String)
   case calendarNotFound(String)
   case eventNotFound(String)
+  case contactNotFound(String)
+  case groupNotFound(String)
   case missingArgument(String)
   case invalidArgument(String)
   case operationFailed(String)
@@ -22,6 +24,13 @@ public enum ICLIError: Error, LocalizedError, Sendable {
       return "Calendar not found: \(name)"
     case .eventNotFound(let id):
       return "Event not found: \(id)"
+
+    case .contactNotFound(let id):
+      return "Contact not found: \(id)"
+
+    case .groupNotFound(let name):
+      return "Contact group not found: \(name)"
+
     case .missingArgument(let name):
       return "Missing required argument: \(name)"
     case .invalidArgument(let msg):

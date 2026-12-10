@@ -1,4 +1,5 @@
 import AppKit
+import Contacts
 import EventKit
 import Foundation
 
@@ -8,6 +9,7 @@ enum AppAuthorization {
   // the IPC handler report the correct status.
   nonisolated(unsafe) private static var cachedReminders: AuthorizationStatus?
   nonisolated(unsafe) private static var cachedCalendars: AuthorizationStatus?
+  nonisolated(unsafe) private static var cachedContacts: AuthorizationStatus?
 
   @MainActor
   static func status() -> AuthStatusPayload {
@@ -17,7 +19,11 @@ enum AppAuthorization {
     )
     return payload(
       reminders: resolve(live: live.reminders, cached: cachedReminders),
-      calendars: resolve(live: live.calendars, cached: cachedCalendars)
+      calendars: resolve(live: live.calendars, cached: cachedCalendars),
+      contacts: resolve(
+        live: statusLabel(CNContactStore.authorizationStatus(for: .contacts)),
+        cached: cachedContacts
+      )
     )
   }
 
@@ -25,6 +31,7 @@ enum AppAuthorization {
   static func request(_ args: AuthRequestArgs) async throws -> AuthStatusPayload {
     var remindersStatus = AuthorizationStatus.skipped
     var calendarsStatus = AuthorizationStatus.skipped
+    var contactsStatus = AuthorizationStatus.skipped
 
     if args.reminders {
       remindersStatus = await requestReminders()
@@ -40,7 +47,15 @@ enum AppAuthorization {
       }
     }
 
-    return payload(reminders: remindersStatus, calendars: calendarsStatus)
+    if args.contacts {
+      contactsStatus = await requestContacts()
+
+      if contactsStatus != .notDetermined && contactsStatus != .skipped {
+        cachedContacts = contactsStatus
+      }
+    }
+
+    return payload(reminders: remindersStatus, calendars: calendarsStatus, contacts: contactsStatus)
   }
 
   @MainActor
@@ -71,6 +86,22 @@ enum AppAuthorization {
     } catch {}
 
     return statusLabel(EKEventStore.authorizationStatus(for: .event))
+  }
+
+  @MainActor
+  private static func requestContacts() async -> AuthorizationStatus {
+    let before = CNContactStore.authorizationStatus(for: .contacts)
+    guard before == .notDetermined else { return statusLabel(before) }
+
+    NSApp.activate(ignoringOtherApps: true)
+    let store = CNContactStore()
+
+    do {
+      let granted = try await store.requestAccess(for: .contacts)
+      if granted { return .authorized }
+    } catch {}
+
+    return statusLabel(CNContactStore.authorizationStatus(for: .contacts))
   }
 
   // nonisolated gate check for store actors — applies the same cache logic without MainActor.
@@ -105,12 +136,26 @@ enum AppAuthorization {
     }
   }
 
-  private static func payload(reminders: AuthorizationStatus, calendars: AuthorizationStatus)
-    -> AuthStatusPayload
-  {
+  // CNAuthorizationStatus.limited is iOS-only, so macOS never reports it.
+  private static func statusLabel(_ status: CNAuthorizationStatus) -> AuthorizationStatus {
+    switch status {
+    case .authorized: return .authorized
+    case .notDetermined: return .notDetermined
+    case .denied: return .denied
+    case .restricted: return .restricted
+    @unknown default: return .unknown
+    }
+  }
+
+  private static func payload(
+    reminders: AuthorizationStatus,
+    calendars: AuthorizationStatus,
+    contacts: AuthorizationStatus
+  ) -> AuthStatusPayload {
     AuthStatusPayload(
       reminders: reminders,
       calendars: calendars,
+      contacts: contacts,
       app: AppDiagnostics(
         processID: ProcessInfo.processInfo.processIdentifier,
         bundleIdentifier: Bundle.main.bundleIdentifier,

@@ -1,10 +1,10 @@
 # iCLI
 
-A command-line interface for macOS Calendar and Reminders, backed by a sandboxed app that holds the necessary TCC permissions.
+A command-line interface for macOS Calendar, Reminders, and Contacts, backed by a sandboxed app that holds the necessary TCC permissions.
 
 ## How it works
 
-`icli` is a thin CLI that communicates with a companion macOS app (`iCLI.app`) over a local Unix socket. The app holds Calendar and Reminders entitlements; the CLI forwards commands to it and prints the results.
+`icli` is a thin CLI that communicates with a companion macOS app (`iCLI.app`) over a local Unix socket. The app holds Calendar, Reminders, and Contacts entitlements; the CLI forwards commands to it and prints the results.
 
 ## Skills (Optional)
 
@@ -42,13 +42,14 @@ make install
 
 This generates the workspace, builds both the app and CLI, then installs them to `~/.local/lib/icli/` with a symlink at `~/.local/bin/icli`.
 
-On first run, macOS will prompt for Calendar and Reminders access. Grant both.
+On first run, macOS will prompt for Calendar, Reminders, and Contacts access. Grant all three.
 
 ## Usage
 
 ```sh
 icli calendar <subcommand>
 icli reminder <subcommand>
+icli contact <subcommand>
 ```
 
 ## Uninstall

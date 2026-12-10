@@ -26,13 +26,14 @@ enum PermissionCommand {
       USAGE: icli permission <command>
 
       COMMANDS:
-        request   Request Reminders and/or Calendar permission
+        request   Request Reminders, Calendar, and/or Contacts permission
         reset     Reset all permissions (requires relaunch)
 
       OPTIONS for request:
         --reminders, --reminder   Request only Reminders access
         --calendars, --calendar   Request only Calendars access
-        (default: request both)
+        --contacts, --contact     Request only Contacts access
+        (flags combine; default: request all three)
       """)
   }
 }

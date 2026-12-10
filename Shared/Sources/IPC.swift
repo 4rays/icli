@@ -14,6 +14,13 @@ public enum AppOperation: String, Codable, Sendable {
   case calendarEvents = "calendar.events"
   case calendarAdd = "calendar.add"
   case calendarDelete = "calendar.delete"
+  case contactList = "contact.list"
+  case contactSearch = "contact.search"
+  case contactShow = "contact.show"
+  case contactAdd = "contact.add"
+  case contactEdit = "contact.edit"
+  case contactDelete = "contact.delete"
+  case contactGroups = "contact.groups"
 }
 
 public struct EmptyArgs: Codable, Sendable, Equatable {
@@ -23,10 +30,20 @@ public struct EmptyArgs: Codable, Sendable, Equatable {
 public struct AuthRequestArgs: Codable, Sendable, Equatable {
   public let reminders: Bool
   public let calendars: Bool
+  public let contacts: Bool
 
-  public init(reminders: Bool, calendars: Bool) {
+  public init(reminders: Bool, calendars: Bool, contacts: Bool = false) {
     self.reminders = reminders
     self.calendars = calendars
+    self.contacts = contacts
+  }
+
+  // `contacts` is optional on the wire so an older CLI can still talk to a newer app.
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    reminders = try container.decode(Bool.self, forKey: .reminders)
+    calendars = try container.decode(Bool.self, forKey: .calendars)
+    contacts = try container.decodeIfPresent(Bool.self, forKey: .contacts) ?? false
   }
 }
 
@@ -45,16 +62,31 @@ public enum AuthorizationStatus: String, Codable, Sendable, Equatable, CustomStr
 public struct AuthStatusPayload: Codable, Sendable, Equatable {
   public let reminders: AuthorizationStatus
   public let calendars: AuthorizationStatus
+  public let contacts: AuthorizationStatus
   public let app: AppDiagnostics?
 
   public init(
     reminders: AuthorizationStatus,
     calendars: AuthorizationStatus,
+    contacts: AuthorizationStatus,
     app: AppDiagnostics? = nil
   ) {
     self.reminders = reminders
     self.calendars = calendars
+    self.contacts = contacts
     self.app = app
+  }
+
+  // `contacts` is optional on the wire so a newer CLI can still read an older app's reply.
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    reminders = try container.decode(AuthorizationStatus.self, forKey: .reminders)
+    calendars = try container.decode(AuthorizationStatus.self, forKey: .calendars)
+
+    contacts =
+      try container.decodeIfPresent(AuthorizationStatus.self, forKey: .contacts) ?? .unknown
+
+    app = try container.decodeIfPresent(AppDiagnostics.self, forKey: .app)
   }
 }
 
@@ -148,6 +180,62 @@ public struct CalendarDeleteArgs: Codable, Sendable, Equatable {
 
   public init(id: String) {
     self.id = id
+  }
+}
+
+public struct ContactListArgs: Codable, Sendable, Equatable {
+  public let groupName: String?
+  public let limit: Int?
+
+  public init(groupName: String?, limit: Int?) {
+    self.groupName = groupName
+    self.limit = limit
+  }
+}
+
+public struct ContactSearchArgs: Codable, Sendable, Equatable {
+  public let query: String
+  public let field: ContactSearchField
+
+  public init(query: String, field: ContactSearchField) {
+    self.query = query
+    self.field = field
+  }
+}
+
+public struct ContactIDArgs: Codable, Sendable, Equatable {
+  public let id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+}
+
+public struct ContactIDsArgs: Codable, Sendable, Equatable {
+  public let ids: [String]
+
+  public init(ids: [String]) {
+    self.ids = ids
+  }
+}
+
+public struct ContactAddArgs: Codable, Sendable, Equatable {
+  public let draft: ContactDraft
+  public let groupName: String?
+
+  public init(draft: ContactDraft, groupName: String?) {
+    self.draft = draft
+    self.groupName = groupName
+  }
+}
+
+public struct ContactEditArgs: Codable, Sendable, Equatable {
+  public let id: String
+  public let update: ContactUpdate
+
+  public init(id: String, update: ContactUpdate) {
+    self.id = id
+    self.update = update
   }
 }
 

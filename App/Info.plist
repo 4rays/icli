@@ -32,5 +32,7 @@
     <string>Manage calendar events from the terminal.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Manage calendar events from the terminal.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Manage contacts from the terminal.</string>
 </dict>
 </plist>

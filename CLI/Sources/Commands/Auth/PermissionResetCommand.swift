@@ -3,7 +3,8 @@ import Foundation
 enum PermissionResetCommand {
   static func run(format: OutputFormat) throws {
     let bundleID = "net.4rays.icli"
-    for service in ["Reminders", "Calendar"] {
+
+    for service in ["Reminders", "Calendar", "AddressBook"] {
       let p = Process()
       p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
       p.arguments = ["reset", service, bundleID]

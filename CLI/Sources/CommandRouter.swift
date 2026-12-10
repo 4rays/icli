@@ -28,6 +28,10 @@ enum CommandRouter {
         try await ReminderCommand.run(args: args, format: format)
       case "calendar", "calendars", "cal", "c":
         try await CalendarCommand.run(args: args, format: format)
+
+      case "contact", "contacts", "ct":
+        try await ContactCommand.run(args: args, format: format)
+
       case "permission", "p":
         try await PermissionCommand.run(args: args, format: format)
       case "status":
@@ -67,6 +71,7 @@ enum CommandRouter {
       COMMANDS:
         reminder    Manage Apple Reminders
         calendar    Manage Apple Calendar events
+        contact     Manage Apple Contacts
         permission  Manage system permissions
         status      Show permission status
         settings    Open iCLI settings

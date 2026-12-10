@@ -1,10 +1,12 @@
 import AppKit
+import Contacts
 import EventKit
 import SwiftUI
 
 struct AppSettingsView: View {
   @State private var remindersStatus: AuthorizationStatus
   @State private var calendarsStatus: AuthorizationStatus
+  @State private var contactsStatus: AuthorizationStatus
   @State private var requestError: Error?
 
   private let refreshOnAppear: Bool
@@ -12,10 +14,12 @@ struct AppSettingsView: View {
   init(
     remindersStatus: AuthorizationStatus = .notDetermined,
     calendarsStatus: AuthorizationStatus = .notDetermined,
+    contactsStatus: AuthorizationStatus = .notDetermined,
     refreshOnAppear: Bool = true
   ) {
     _remindersStatus = State(initialValue: remindersStatus)
     _calendarsStatus = State(initialValue: calendarsStatus)
+    _contactsStatus = State(initialValue: contactsStatus)
     self.refreshOnAppear = refreshOnAppear
   }
 
@@ -28,7 +32,7 @@ struct AppSettingsView: View {
     .padding(.horizontal, 28)
     .padding(.top, 26)
     .padding(.bottom, 22)
-    .frame(width: 520, height: 390, alignment: .topLeading)
+    .frame(width: 520, height: 430, alignment: .topLeading)
     .background(Color(nsColor: .windowBackgroundColor))
     .onAppear {
       AppWindowRouter.shared.refreshAction = refresh
@@ -36,6 +40,9 @@ struct AppSettingsView: View {
       refresh()
     }
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+      refresh()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .CNContactStoreDidChange)) { _ in
       refresh()
     }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification))
@@ -65,7 +72,7 @@ struct AppSettingsView: View {
           .foregroundStyle(.primary)
 
         Text(
-          "Command line interface for Apple Reminders and Calendar."
+          "Command line interface for Apple Reminders, Calendar, and Contacts."
         )
         .font(.system(size: 13))
         .foregroundStyle(.secondary)
@@ -101,6 +108,12 @@ struct AppSettingsView: View {
           status: calendarsStatus,
           action: { handleCalendarsButton() }
         )
+
+        PermissionRow(
+          title: "Contacts",
+          status: contactsStatus,
+          action: { handleContactsButton() }
+        )
       }
     }
   }
@@ -123,6 +136,10 @@ struct AppSettingsView: View {
     if status.calendars != .notDetermined || calendarsStatus == .notDetermined {
       calendarsStatus = status.calendars
     }
+
+    if status.contacts != .notDetermined || contactsStatus == .notDetermined {
+      contactsStatus = status.contacts
+    }
   }
 
   private func handleRemindersButton() {
@@ -130,7 +147,8 @@ struct AppSettingsView: View {
       openPrivacySettings(anchor: "Privacy_Reminders")
       return
     }
-    request(reminders: true, calendars: false)
+
+    request(reminders: true)
   }
 
   private func handleCalendarsButton() {
@@ -138,21 +156,33 @@ struct AppSettingsView: View {
       openPrivacySettings(anchor: "Privacy_Calendars")
       return
     }
-    request(reminders: false, calendars: true)
+
+    request(calendars: true)
   }
 
-  private func request(reminders: Bool, calendars: Bool) {
+  private func handleContactsButton() {
+    if shouldOpenSystemSettings(for: contactsStatus) {
+      openPrivacySettings(anchor: "Privacy_Contacts")
+      return
+    }
+
+    request(contacts: true)
+  }
+
+  private func request(reminders: Bool = false, calendars: Bool = false, contacts: Bool = false) {
     Task { @MainActor in
       do {
         let payload = try await AppAuthorization.request(
           AuthRequestArgs(
             reminders: reminders,
-            calendars: calendars
+            calendars: calendars,
+            contacts: contacts
           ))
         // Use the payload directly — EKEventStore.authorizationStatus can be stale
         // immediately after the grant dialog returns, but the request return value is fresh.
         if reminders { remindersStatus = payload.reminders }
         if calendars { calendarsStatus = payload.calendars }
+        if contacts { contactsStatus = payload.contacts }
         keepWindowVisible()
         await refreshAfterPermissionSettles()
       } catch {
@@ -249,6 +279,7 @@ private struct PermissionRow: View {
   AppSettingsView(
     remindersStatus: .authorized,
     calendarsStatus: .notDetermined,
+    contactsStatus: .denied,
     refreshOnAppear: false
   )
 }

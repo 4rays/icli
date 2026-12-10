@@ -3,6 +3,7 @@ import Foundation
 final class AppRequestHandler: @unchecked Sendable {
     private let remindersStore = RemindersStore()
     private let calendarsStore = CalendarsStore()
+    private let contactsStore = ContactsStore()
 
     func handle(_ request: AppRequestEnvelope) async -> AppResponseEnvelope {
         do {
@@ -75,6 +76,47 @@ final class AppRequestHandler: @unchecked Sendable {
                 try await calendarsStore.requestAccess()
                 try await calendarsStore.deleteEvent(id: args.id)
                 return try success(request, CountPayload(count: 1))
+
+            case .contactList:
+                let args = try decodeArgs(request, as: ContactListArgs.self)
+                try await contactsStore.requestAccess()
+                let items = try await contactsStore.contacts(inGroup: args.groupName, limit: args.limit)
+                return try success(request, items)
+
+            case .contactSearch:
+                let args = try decodeArgs(request, as: ContactSearchArgs.self)
+                try await contactsStore.requestAccess()
+                let items = try await contactsStore.search(args.query, field: args.field)
+                return try success(request, items)
+
+            case .contactShow:
+                let args = try decodeArgs(request, as: ContactIDArgs.self)
+                try await contactsStore.requestAccess()
+                let item = try await contactsStore.contact(id: args.id)
+                return try success(request, item)
+
+            case .contactAdd:
+                let args = try decodeArgs(request, as: ContactAddArgs.self)
+                try await contactsStore.requestAccess()
+                let item = try await contactsStore.createContact(args.draft, groupName: args.groupName)
+                return try success(request, item)
+
+            case .contactEdit:
+                let args = try decodeArgs(request, as: ContactEditArgs.self)
+                try await contactsStore.requestAccess()
+                let item = try await contactsStore.updateContact(id: args.id, update: args.update)
+                return try success(request, item)
+
+            case .contactDelete:
+                let args = try decodeArgs(request, as: ContactIDsArgs.self)
+                try await contactsStore.requestAccess()
+                let count = try await contactsStore.deleteContacts(ids: args.ids)
+                return try success(request, CountPayload(count: count))
+
+            case .contactGroups:
+                try await contactsStore.requestAccess()
+                let groups = try await contactsStore.groups()
+                return try success(request, groups)
             }
         } catch {
             return failure(request, error: error)
@@ -114,7 +156,9 @@ final class AppRequestHandler: @unchecked Sendable {
                     code: AppErrorCode.permissionDenied.rawValue,
                     message: icliError.localizedDescription
                 )
-            case .listNotFound, .reminderNotFound, .calendarNotFound, .eventNotFound:
+
+            case .listNotFound, .reminderNotFound, .calendarNotFound, .eventNotFound,
+                .contactNotFound, .groupNotFound:
                 payload = AppErrorPayload(
                     code: AppErrorCode.notFound.rawValue,
                     message: icliError.localizedDescription

@@ -21,11 +21,13 @@ generate:
 	@echo "Generating Xcode workspace..."
 	@tuist generate --no-open
 
+# Build the CLI first: the app's "Embed CLI Binary" phase copies it into the bundle, and the
+# app scheme does not build it as a dependency.
 build: generate
-	@echo "Building iCLI app..."
-	@xcodebuild -workspace iCLI.xcworkspace -scheme iCLI -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
 	@echo "Building icli CLI..."
 	@xcodebuild -workspace iCLI.xcworkspace -scheme icli -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
+	@echo "Building iCLI app..."
+	@xcodebuild -workspace iCLI.xcworkspace -scheme iCLI -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
 
 install: build
 	@echo "Installing icli to $(LIBEXECDIR)..."
@@ -46,7 +48,8 @@ reset:
 	@rm -f "$(SOCKET_FILE)"
 	@tccutil reset Reminders "$(APP_BUNDLE_ID)"
 	@tccutil reset Calendar "$(APP_BUNDLE_ID)"
-	@echo "Reset Reminders and Calendar permissions for $(APP_BUNDLE_ID)."
+	@tccutil reset AddressBook "$(APP_BUNDLE_ID)"
+	@echo "Reset Reminders, Calendar, and Contacts permissions for $(APP_BUNDLE_ID)."
 
 uninstall:
 	@echo "Uninstalling icli..."

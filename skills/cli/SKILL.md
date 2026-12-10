@@ -1,12 +1,12 @@
 ---
 name: icli
-description: This skill should be used when the user asks to "add a reminder", "add an event", "list reminders", "list events", "complete a reminder",,"add to my calendar", "delete a reminder", "delete an event", "check permissions", "request permissions", "create a reminder", "create an event", "show reminders", "show calendar events", or any task involving managing Apple Reminders or Calendar from the terminal using icli.
+description: This skill should be used when the user asks to "add a reminder", "add an event", "list reminders", "list events", "complete a reminder",,"add to my calendar", "delete a reminder", "delete an event", "check permissions", "request permissions", "create a reminder", "create an event", "show reminders", "show calendar events", "find a contact", "look up a phone number", "add a contact", "edit a contact", "delete a contact", "list contact groups", or any task involving managing Apple Reminders, Calendar, or Contacts from the terminal using icli.
 version: 0.1.0
 ---
 
 # icli
 
-icli is a macOS accessory app with a CLI for managing Apple Reminders and Calendar events. The CLI communicates with the app over a Unix socket and launches `iCLI.app` if it is not already running.
+icli is a macOS accessory app with a CLI for managing Apple Reminders, Calendar events, and Contacts. The CLI communicates with the app over a Unix socket and launches `iCLI.app` if it is not already running.
 
 ## Command Structure
 
@@ -16,6 +16,7 @@ icli <group> <command> [options]
 GROUPS:
   reminder    Manage Apple Reminders
   calendar    Manage Apple Calendar events
+  contact     Manage Apple Contacts
   permission  Manage system permissions
   status      Show permission status
   settings    Open iCLI settings
@@ -132,13 +133,72 @@ Get IDs from `icli calendar events --format plain` (first column).
 
 ---
 
+## Contacts
+
+### List and search
+
+```bash
+icli contact list                         # all contacts, in the user's sort order
+icli contact list --group "Family" --limit 20
+icli contact search "Jane"                # name search
+icli contact search jane@acme.com         # an @ means email search
+icli contact search "+46 70 123 45 67"    # digits and phone punctuation mean phone search
+icli contact search "555" --name          # force the field: --name, --email, or --phone
+icli contact show <id>                    # all fields
+icli contact groups                       # groups with member counts
+```
+
+Output format: `Name  [Organization]  ✉ first-email  ☎ first-phone`
+
+### Add a contact
+
+```bash
+icli contact add "Jane Doe" --email work:jane@acme.com --phone mobile:+46701234567
+icli contact add --first Jane --last "van Doe" --org Acme --job-title CTO
+icli contact add --org "Acme AB" --url https://acme.com      # company card
+icli contact add "Jane Doe" --birthday 1990-05-14 --group "Work"
+```
+
+Options:
+- `<full name>` — first word is the given name, the rest is the family name
+- `--first`, `--last`, `--nickname`, `--org`, `--job-title`
+- `--email`, `--phone`, `--url` — repeatable; prefix with `label:` (default labels: home, mobile, homepage)
+- `--birthday YYYY-MM-DD` or `MM-DD` (no year)
+- `--group <name>` — add to an existing group
+
+Labels: `home`, `work`, `school`, `other`, `icloud`, `mobile`, `iphone`, `main`, `home-fax`, `work-fax`, `other-fax`, `pager`, `homepage`.
+
+### Edit a contact
+
+```bash
+icli contact edit <id> --job-title "VP Engineering" --org "New Co"
+icli contact edit <id> --nickname ''               # empty value clears a field
+icli contact edit <id> --birthday none             # clear birthday
+icli contact edit <id> --add-email work:j@new.co --remove-email jane@acme.com
+icli contact edit <id> --remove-phone "070 123 45 67"   # matches +46 70 123 45 67: formatting, a leading 0, and a country code are ignored
+```
+
+### Delete contacts
+
+```bash
+icli contact delete <id>
+icli contact delete <id1> <id2>     # all ids are checked first; one bad id deletes nothing
+```
+
+Get IDs from `icli contact list --format plain` or `icli contact search <query> --format plain` (first column).
+
+Not supported yet: notes (needs an Apple-granted entitlement), postal address edits (read-only), group create or delete, images.
+
+---
+
 ## Permissions
 
 ```bash
 icli status                        # check current permission status
-icli permission request            # request both Reminders + Calendar
+icli permission request            # request Reminders, Calendar, and Contacts
 icli permission request --reminders
 icli permission request --calendars
+icli permission request --contacts
 icli permission reset              # reset TCC permissions (then relaunch iCLI + re-request)
 icli settings                      # open iCLI settings window
 ```
@@ -152,6 +212,7 @@ To get reminder or event IDs for complete/edit/delete operations, use plain form
 ```bash
 icli reminder list --format plain   # tab-separated: id, list, completed, priority, due, completionDate, title
 icli calendar events --format plain # tab-separated: id, calendar, start, end, allDay, location, title
+icli contact list --format plain    # tab-separated: id, name, organization, first email, first phone
 ```
 
 The ID is always the first column.
@@ -163,4 +224,5 @@ All commands support `--format json` for structured output — useful when scrip
 ```bash
 icli reminder list --format json
 icli calendar events --format json
+icli contact show <id> --format json
 ```
