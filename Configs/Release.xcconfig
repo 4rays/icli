@@ -17,3 +17,5 @@ SWIFT_COMPILATION_MODE=wholemodule
 SWIFT_OPTIMIZATION_LEVEL=-O
 SWIFT_VERSION=6.0
 VALIDATE_PRODUCT=YES
+// iCLI-Release builds icli before the app in manual order (see Workspace.swift).
+DISABLE_MANUAL_TARGET_ORDER_BUILD_WARNING=YES

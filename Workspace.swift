@@ -12,10 +12,15 @@ let workspace = Workspace(
     .scheme(
       name: "iCLI-Release",
       shared: true,
-      buildAction: .buildAction(targets: [
-        .project(path: "App", target: "iCLI"),
-        .project(path: "CLI", target: "icli")
-      ]),
+      // Manual order builds icli before the app, which embeds it. Tuist adds no
+      // cross-project dependency for a command-line tool.
+      buildAction: .buildAction(
+        targets: [
+          .project(path: "CLI", target: "icli"),
+          .project(path: "App", target: "iCLI"),
+        ],
+        buildOrder: .manual
+      ),
       archiveAction: .archiveAction(configuration: "Release")
     )
   ],

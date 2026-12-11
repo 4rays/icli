@@ -21,13 +21,11 @@ generate:
 	@echo "Generating Xcode workspace..."
 	@tuist generate --no-open
 
-# Build the CLI first: the app's "Embed CLI Binary" phase copies it into the bundle, and the
-# app scheme does not build it as a dependency.
+# iCLI-Release builds icli, then the app, in that order: the app's "Embed CLI Binary" phase
+# copies the CLI into the bundle, and Tuist adds no cross-project dependency for it.
 build: generate
-	@echo "Building icli CLI..."
-	@xcodebuild -workspace iCLI.xcworkspace -scheme icli -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
-	@echo "Building iCLI app..."
-	@xcodebuild -workspace iCLI.xcworkspace -scheme iCLI -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
+	@echo "Building icli and iCLI.app..."
+	@xcodebuild -workspace iCLI.xcworkspace -scheme iCLI-Release -configuration "$(CONFIGURATION)" -destination "$(XCODE_DESTINATION)" -derivedDataPath "$(DERIVED_DATA)" -quiet build
 
 install: build
 	@echo "Installing icli to $(LIBEXECDIR)..."
