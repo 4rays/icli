@@ -72,3 +72,7 @@ make build      # build without installing
 make reset      # kill app, remove socket, reset TCC permissions
 make clean      # delete derived data
 ```
+
+## Releasing
+
+See [AGENTS.md](AGENTS.md#release) for the build, notarization, and Homebrew release steps.
