@@ -11,7 +11,7 @@ xcodebuild -workspace iCLI.xcworkspace -scheme icli -configuration Debug \
 
 Release builds sign with **Developer ID Application: Four Rays AB (RGS98ZRDY6)**. Debug builds sign with an Apple Development certificate for team `HCTW65QDC4`.
 
-The app embeds the CLI at `iCLI.app/Contents/Resources/bin/icli`. Tuist adds no cross-project dependency for a command-line tool, so the `iCLI-Release` workspace scheme builds `icli` before the app in manual order. Do not build or archive the `iCLI` app scheme alone: its "Embed CLI Binary" phase fails when the CLI is missing.
+The app embeds the CLI at `iCLI.app/Contents/Resources/bin/icli`, and the agent skill (`skills/cli/SKILL.md`) at `iCLI.app/Contents/Resources/icli-skill.md`. `icli skill` prints that copy. When you change commands or options, update `skills/cli/SKILL.md` in the same change. Tuist adds no cross-project dependency for a command-line tool, so the `iCLI-Release` workspace scheme builds `icli` before the app in manual order. Do not build or archive the `iCLI` app scheme alone: its "Embed CLI Binary" phase fails when the CLI is missing.
 
 ## Release
 

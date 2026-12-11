@@ -38,6 +38,10 @@ enum CommandRouter {
         try await StatusCommand.run(format: format)
       case "settings":
         try await PermissionSettingsCommand.run(format: format)
+
+      case "skill":
+        try SkillCommand.run(args: args)
+
       default:
         Output.printError("Unknown command: \(group)")
         printHelp()
@@ -75,6 +79,7 @@ enum CommandRouter {
         permission  Manage system permissions
         status      Show permission status
         settings    Open iCLI settings
+        skill       Print the bundled agent skill (no app or permission needed)
 
       OPTIONS:
         --format <fmt>   Output format: human (default), json, plain

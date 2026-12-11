@@ -6,9 +6,20 @@ A command-line interface for macOS Calendar, Reminders, and Contacts, backed by 
 
 `icli` is a thin CLI that communicates with a companion macOS app (`iCLI.app`) over a local Unix socket. The app holds Calendar, Reminders, and Contacts entitlements; the CLI forwards commands to it and prints the results.
 
-## Skills (Optional)
+## Agent Skill
 
-npx skills add https://github.com/4rays/xbridge
+`icli skill` prints the `SKILL.md` shipped with the installed version. It needs no app connection, permission, or network. Agents can read it directly, so the skill never goes stale. Upgrade icli to get a newer skill. To save a copy:
+
+```sh
+mkdir -p .agents/skills/icli
+icli skill > .agents/skills/icli/SKILL.md
+```
+
+Or install it with [skills.sh](https://skills.sh):
+
+```sh
+npx skills add 4rays/icli
+```
 
 ## Prerequisites
 

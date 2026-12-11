@@ -35,6 +35,17 @@ let project = Project(
             "$(BUILT_PRODUCTS_DIR)/icli"
           ],
           outputPaths: ["$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/bin/icli"]
+        ),
+        // `icli skill` prints this copy, so the skill always matches the installed version.
+        .post(
+          script: """
+            set -e
+            cp "$SRCROOT/../skills/cli/SKILL.md" \
+              "$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/icli-skill.md"
+            """,
+          name: "Embed Agent Skill",
+          inputPaths: ["$(SRCROOT)/../skills/cli/SKILL.md"],
+          outputPaths: ["$(BUILT_PRODUCTS_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/icli-skill.md"]
         )
       ],
       dependencies: [

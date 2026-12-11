@@ -1,6 +1,6 @@
 ---
 name: icli
-description: This skill should be used when the user asks to "add a reminder", "add an event", "list reminders", "list events", "complete a reminder",,"add to my calendar", "delete a reminder", "delete an event", "check permissions", "request permissions", "create a reminder", "create an event", "show reminders", "show calendar events", "find a contact", "look up a phone number", "add a contact", "edit a contact", "delete a contact", "list contact groups", or any task involving managing Apple Reminders, Calendar, or Contacts from the terminal using icli.
+description: This skill should be used when the user asks to "add a reminder", "add an event", "list reminders", "list events", "complete a reminder", "add to my calendar", "delete a reminder", "delete an event", "check permissions", "request permissions", "create a reminder", "create an event", "show reminders", "show calendar events", "find a contact", "look up a phone number", "add a contact", "edit a contact", "delete a contact", "list contact groups", or any task involving managing Apple Reminders, Calendar, or Contacts from the terminal using icli. Read the current instructions with `icli skill`.
 version: 0.1.0
 ---
 
@@ -20,6 +20,7 @@ GROUPS:
   permission  Manage system permissions
   status      Show permission status
   settings    Open iCLI settings
+  skill       Print this skill, as shipped with the installed version
 ```
 
 Global option: `--format human|json|plain` (default: human)
