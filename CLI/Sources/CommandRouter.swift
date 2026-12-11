@@ -16,7 +16,7 @@ enum CommandRouter {
     }
 
     if args.first == "--version" || args.first == "-v" {
-      print("icli 0.3.0")
+      print("icli 0.3.1")
       exit(0)
     }
 
