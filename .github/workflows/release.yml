@@ -101,9 +101,68 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "ARTIFACT=$RUNNER_TEMP/iCLI-${VERSION}.zip" >> "$GITHUB_ENV"
 
+      - name: Verify release artifact
+        run: |
+          CHECK_DIR="$RUNNER_TEMP/check"
+          mkdir "$CHECK_DIR"
+          ditto -x -k "$ARTIFACT" "$CHECK_DIR"
+          APP="$CHECK_DIR/iCLI.app"
+
+          xcrun stapler validate "$APP"
+          spctl -a -vv "$APP"
+
+          APP_VERSION=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")
+          CLI_VERSION=$("$APP/Contents/Resources/bin/icli" --version)
+          if [ "$APP_VERSION" != "$VERSION" ] || [ "$CLI_VERSION" != "icli $VERSION" ]; then
+            echo "::error::Tag is $VERSION, but the app is $APP_VERSION and the CLI prints '$CLI_VERSION'."
+            exit 1
+          fi
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ env.ARTIFACT }}
           name: iCLI ${{ env.VERSION }}
           generate_release_notes: true
+
+  update-cask:
+    needs: release
+    # Pre-release tags such as v1.0.0-beta.1 do not go to Homebrew.
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check out the tap
+        uses: actions/checkout@v4
+        with:
+          repository: 4rays/homebrew-tap
+          ref: main
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Update the cask
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          CASK=Casks/icli.rb
+
+          # Hash the published file, because that is what Homebrew downloads.
+          curl -fsSL --retry 5 --retry-all-errors \
+            -o "$RUNNER_TEMP/icli.zip" \
+            "https://github.com/4rays/icli/releases/download/v${VERSION}/iCLI-${VERSION}.zip"
+          SHA256=$(sha256sum "$RUNNER_TEMP/icli.zip" | cut -d ' ' -f 1)
+
+          sed -i \
+            -e "s/^  version \".*\"/  version \"${VERSION}\"/" \
+            -e "s/^  sha256 \".*\"/  sha256 \"${SHA256}\"/" \
+            "$CASK"
+          grep -qxF "  version \"${VERSION}\"" "$CASK"
+          grep -qxF "  sha256 \"${SHA256}\"" "$CASK"
+
+          if git diff --quiet; then
+            echo "The cask is already up to date."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update icli to ${VERSION}" "$CASK"
+          git push origin main

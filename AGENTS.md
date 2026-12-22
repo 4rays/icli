@@ -17,71 +17,44 @@ The app embeds the CLI at `iCLI.app/Contents/Resources/bin/icli`, and the agent 
 
 A release is a notarized `iCLI-<version>.zip` on the GitHub release `v<version>` of `4rays/icli`, plus a cask update in `4rays/homebrew-tap` (`Casks/icli.rb`).
 
-### Prerequisites
+Pushing a `v*` tag does the full release through `.github/workflows/release.yml`. The `release` job archives, signs, notarizes, staples, verifies, and publishes the zip. The `update-cask` job then writes the version and the checksum of the published zip to the tap.
 
-- The Developer ID certificate and its private key: `security find-identity -v -p codesigning` lists `Developer ID Application: Four Rays AB (RGS98ZRDY6)`. Xcode can show the Account Holder as "Admin" and refuse to create this certificate ("This operation can only be performed by the Account Holder"). In that case, export it as a `.p12` from a Mac that has it, or create it on developer.apple.com with a CSR from Keychain Access.
-- `asc` with the Four Rays App Store Connect API key: `asc auth status` lists the `4rays` credential. Notarization uses this key; no `notarytool` keychain profile is needed.
-- `gh` signed in with push access to `4rays/icli`, and a clone of `4rays/homebrew-tap`.
+Do not build or upload a release zip by hand, and do not run `gh release create`. The workflow replaces an asset that has the same name, so the cask checksum stops matching the download. This broke 0.3.0 and 0.3.1.
+
+### Repository secrets
+
+- `DEVELOPER_ID_CERT`, `DEVELOPER_ID_CERT_PASSWORD`: the Developer ID certificate and private key as a base64 `.p12`, and its password.
+- `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`: the App Store Connect API key for notarization.
+- `HOMEBREW_TAP_TOKEN`: a fine-grained token with **Contents: Read and write** on `4rays/homebrew-tap` only. When it expires, `update-cask` fails but the GitHub release is still published.
 
 ### Steps
 
-1. Set the version in three places and commit (`Bump to <version>`):
+1. Set the version in three places and commit (`Bump to <version>`). The workflow fails before it publishes if the app or CLI version differs from the tag.
    - `App/Info.plist`: `CFBundleShortVersionString`
    - `CLI/Sources/CommandRouter.swift`: `print("icli <version>")`
    - `Configs/Release.xcconfig`: `MARKETING_VERSION`
 
-2. Archive and export with Developer ID. The export signs the nested CLI with a secure timestamp and the hardened runtime, and removes `get-task-allow`. A plain `xcodebuild build` keeps `get-task-allow` and an ad-hoc signed CLI, and notarization rejects both.
+2. Push the tag. Ask the user before this step: it makes the release public.
 
    ```sh
-   V=0.3.0
-   OUT=.build/release
-   rm -rf "$OUT" && tuist generate --no-open
-   xcodebuild -workspace iCLI.xcworkspace -scheme iCLI-Release -configuration Release \
-     -destination "generic/platform=macOS" -derivedDataPath .build/xcode \
-     -archivePath "$OUT/iCLI.xcarchive" archive
-   xcodebuild -exportArchive -archivePath "$OUT/iCLI.xcarchive" \
-     -exportPath "$OUT/export" -exportOptionsPlist Configs/ExportOptions.plist
-   ```
-
-3. Zip, notarize, staple, and zip again. The final zip must contain the stapled app.
-
-   ```sh
-   APP="$OUT/export/iCLI.app"
-   ditto -c -k --keepParent "$APP" "$OUT/iCLI-$V.zip"
-   asc notarization submit --file "$OUT/iCLI-$V.zip" --wait   # status must be "Accepted"
-   xcrun stapler staple "$APP"
-   rm "$OUT/iCLI-$V.zip" && ditto -c -k --keepParent "$APP" "$OUT/iCLI-$V.zip"
-   ```
-
-   If notarization fails, read the log with `asc notarization log --id <submission-id>`.
-
-4. Check the zip as a user gets it:
-
-   ```sh
-   mkdir "$OUT/check" && ditto -x -k "$OUT/iCLI-$V.zip" "$OUT/check"
-   spctl -a -vv "$OUT/check/iCLI.app"               # accepted, source=Notarized Developer ID
-   xcrun stapler validate "$OUT/check/iCLI.app"
-   "$OUT/check/iCLI.app/Contents/Resources/bin/icli" --version
-   codesign -d --entitlements - "$OUT/check/iCLI.app" # no get-task-allow
-   shasum -a 256 "$OUT/iCLI-$V.zip"
-   ```
-
-5. Publish. Ask the user before this step: it pushes and makes the release public.
-
-   ```sh
+   V=0.4.0
    git push origin main
    git tag -a "v$V" -m "iCLI $V" && git push origin "v$V"
-   gh release create "v$V" "$OUT/iCLI-$V.zip" --title "iCLI $V" --notes "..."
-   curl -sL "https://github.com/4rays/icli/releases/download/v$V/iCLI-$V.zip" | shasum -a 256
+   gh run list --workflow release.yml --limit 1   # get the run ID
+   gh run watch <run-id> --exit-status
    ```
 
-6. Update the tap. In the `4rays/homebrew-tap` clone, pull, then set `version` and `sha256` in `Casks/icli.rb`:
+   A tag with a hyphen, such as `v0.4.0-beta.1`, publishes a GitHub release but does not update the cask.
+
+3. Edit the generated release notes if needed: `gh release edit "v$V" --notes "..."`. This does not change the zip.
+
+4. Check the result as a user gets it:
 
    ```sh
-   brew style Casks/icli.rb
-   git commit -am "Update icli to $V" && git push
    brew update && brew audit --cask --strict --online 4rays/tap/icli
    brew upgrade --cask 4rays/tap/icli && icli --version
    ```
+
+If only `update-cask` fails, fix the cause and run `gh run rerun <run-id> --failed`. Do not rerun the full workflow after the cask is updated, because a new build has a new checksum until `update-cask` finishes.
 
 The app keeps its TCC permissions across releases because the bundle ID (`net.4rays.icli`) and the signing team stay the same.
